@@ -1,0 +1,5 @@
+. ./oops.ps1
+function Get-OopsConfig { [pscustomobject]@{Provider='mock'; Model='mock'} }; function Invoke-OopsRequest { param($Config,$Command,$ErrorText) $global:capturedCommand=$Command; $global:capturedError=$ErrorText; 'Write-Output "fixed"' }; function Read-Host { param($Prompt) 'n' }; $global:replays = 0
+$global:replays++; Write-Error 'unique failure to match'
+oops
+if ($global:replays -ne 1 -or $global:capturedCommand -notmatch 'unique failure to match' -or $global:capturedError -notmatch 'unique failure to match') { Write-Host 'REAL HISTORY TEST FAILED'; exit 1 } else { Write-Host 'REAL HISTORY TEST PASSED'; exit 0 }

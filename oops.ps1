@@ -188,11 +188,23 @@ function Format-OopsCommand {
 # ---------------------------------------------------------------------------
 
 function Get-OopsLastCommand {
-  $h = Get-History -ErrorAction SilentlyContinue |
-         Where-Object { $_.CommandLine -notmatch '^\s*oops(\s|$)' } |
-         Select-Object -Last 1
-  if ($h) { return $h.CommandLine }
-  return ''
+  Get-History -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -notmatch '^\s*oops(\s|$)' } |
+    Select-Object -Last 1
+}
+
+# Only use errors associated with this history entry. Native stderr is not
+# always retained in $Error, so an empty match is preferable to replaying it.
+function Get-OopsPreviousError {
+  param([long]$HistoryId, [object[]]$ErrorRecords = $global:Error)
+  if ($HistoryId -le 0) { return '' }
+  $matching = @($ErrorRecords | Where-Object {
+    $_.InvocationInfo -and $_.InvocationInfo.HistoryId -eq $HistoryId
+  })
+  if ($matching.Count -eq 0) { return '' }
+  $text = $matching | Out-String
+  if ($text.Length -gt 4000) { $text = $text.Substring($text.Length - 4000) }
+  return $text
 }
 
 # ---------------------------------------------------------------------------
@@ -204,15 +216,17 @@ function Invoke-OopsRun {
   if (-not $cfg.Provider) {
     Write-Error 'oops: not configured yet. Run: oops config'; return
   }
-  $cmd = Get-OopsLastCommand
-  if (-not $cmd) {
+  $entry = Get-OopsLastCommand
+  if (-not $entry) {
     Write-Error 'oops: could not find a previous command in history.'; return
   }
 
-  Write-Host "oops: re-running `"$cmd`" to capture the error..." -ForegroundColor DarkGray
-  $err = ''
-  try { $err = (Invoke-Expression $cmd 2>&1 | Out-String) } catch { $err = $_ | Out-String }
-  if ($err.Length -gt 4000) { $err = $err.Substring($err.Length - 4000) }
+  $cmd = $entry.CommandLine
+  $err = Get-OopsPreviousError -HistoryId $entry.Id
+  if (-not $err) {
+    Write-Host 'oops: no retained error for this command; using command text only.' -ForegroundColor DarkGray
+    $err = 'No matching error was retained by PowerShell.'
+  }
 
   Write-Host "oops: asking $($cfg.Provider) ($($cfg.Model))..." -ForegroundColor DarkGray
   $fix = $null

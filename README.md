@@ -162,9 +162,12 @@ If that matters to you, use **Ollama** — it runs entirely on your machine and
 nothing leaves your computer.
 
 > [!WARNING]
-> To capture the error message, `oops` **re-runs your last command** (stdout and
-> stderr are captured). Harmless for typos and bad flags — but be mindful if your
-> last command had side effects.
+> In bash, zsh and CMD, `oops` **re-runs your last command** to capture output.
+> Be mindful if the original command had side effects.
+> In PowerShell, `oops` does not replay the command. It uses the matching error
+> records from the current session when available, or just the command text
+> when PowerShell did not retain the error (for example, some native stderr).
+> The suggested correction still requires confirmation before execution.
 
 ---
 

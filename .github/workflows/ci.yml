@@ -18,3 +18,18 @@ jobs:
           SHELLCHECK_OPTS: -e SC1090 -e SC1091
         with:
           additional_files: 'oops.sh install.sh'
+
+  powershell:
+    name: PowerShell regression tests (${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run correction tests
+        shell: ${{ matrix.shell }}
+        run: ./tests/powershell.ps1
+      - name: Verify real session history
+        shell: cmd
+        run: ${{ matrix.shell }} -NoProfile -Command - < tests\powershell-history.txt
